@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agente académico</title>
+  <style>
+    body{
+      margin:0;
+      font-family:Arial, sans-serif;
+      background:#f6fbfd;
+      color:#243746;
+    }
+    .chat-wrap{
+      max-width:900px;
+      margin:20px auto;
+      background:#fff;
+      border:1px solid #d9eaf2;
+      border-radius:18px;
+      overflow:hidden;
+      box-shadow:0 8px 24px rgba(0,0,0,.06);
+    }
+    .chat-head{
+      padding:18px 22px;
+      background:linear-gradient(135deg,#eef8fc 0%, #dff3fb 100%);
+      border-bottom:1px solid #d9eaf2;
+    }
+    .chat-head h1{
+      margin:0 0 6px;
+      font-size:22px;
+      color:#16384c;
+    }
+    .chat-head p{
+      margin:0;
+      line-height:1.5;
+      font-size:14px;
+    }
+    .messages{
+      padding:18px;
+      min-height:320px;
+      max-height:500px;
+      overflow-y:auto;
+      background:#fff;
+    }
+    .msg{
+      margin-bottom:14px;
+      padding:12px 14px;
+      border-radius:14px;
+      line-height:1.6;
+      white-space:pre-wrap;
+    }
+    .user{
+      background:#eaf6fb;
+    }
+    .bot{
+      background:#f4f4f4;
+    }
+    .form{
+      display:flex;
+      gap:10px;
+      padding:16px;
+      border-top:1px solid #d9eaf2;
+      background:#fbfdfe;
+    }
+    textarea{
+      flex:1;
+      min-height:80px;
+      border:1px solid #c9dde7;
+      border-radius:12px;
+      padding:12px;
+      font-family:Arial, sans-serif;
+      font-size:14px;
+      resize:vertical;
+    }
+    button{
+      align-self:flex-end;
+      border:none;
+      background:#14a3dc;
+      color:#fff;
+      padding:12px 18px;
+      border-radius:999px;
+      font-weight:700;
+      cursor:pointer;
+    }
+    button:disabled{
+      opacity:.6;
+      cursor:not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-wrap">
+    <div class="chat-head">
+      <h1>Agente de acompañamiento académico</h1>
+      <p>
+        Este espacio permite realizar consultas sobre los contenidos, la bibliografía
+        y los temas trabajados en la materia.
+      </p>
+    </div>
+
+    <div id="messages" class="messages">
+      <div class="msg bot">Hola. Puedo ayudarte a comprender conceptos, orientar lecturas y relacionar temas de la cursada.</div>
+    </div>
+
+    <div class="form">
+      <textarea id="message" placeholder="Escribí tu consulta..."></textarea>
+      <button id="sendBtn">Enviar</button>
+    </div>
+  </div>
+
+  <script>
+    const messages = document.getElementById("messages");
+    const messageInput = document.getElementById("message");
+    const sendBtn = document.getElementById("sendBtn");
+
+    function addMessage(text, cls) {
+      const div = document.createElement("div");
+      div.className = "msg " + cls;
+      div.textContent = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const text = messageInput.value.trim();
+      if (!text) return;
+
+      addMessage(text, "user");
+      messageInput.value = "";
+      sendBtn.disabled = true;
+
+      try {
+        const res = await fetch("/.netlify/functions/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          addMessage("Error: " + (data.error || "No se pudo obtener respuesta."), "bot");
+        } else {
+          addMessage(data.reply, "bot");
+        }
+      } catch (e) {
+        addMessage("Error de conexión.", "bot");
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    sendBtn.addEventListener("click", sendMessage);
+    messageInput.addEventListener("keydown", function(e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+  </script>
+</body>
+</html>
